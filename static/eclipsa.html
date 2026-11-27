@@ -75,15 +75,15 @@
     Play verified <b>Eclipsa Audio (IAMF itag 773)</b> streams, bridge <b>Fire TV Stick 4K Max &rarr; YouTube &rarr; Samsung Soundbar</b> over HDMI eARC, verify all 12 discrete drivers (7.1.4 &rarr; 9.1.4), and run live real-time Eclipsa Audio Audits.
   </div>
 
-  <!-- CARD 1: FIRE TV STICK 4K MAX APK v4.1 DOWNLOAD & SETUP -->
+  <!-- CARD 1: FIRE TV STICK 4K MAX APK v4.2 DOWNLOAD & SETUP -->
   <div class="card">
-    <h3>📲 Card 1: Fire TV Stick 4K Max &amp; Android App v4.1 (Eclipsa Player + Next-Screen Legacy Suite)</h3>
+    <h3>📲 Card 1: Fire TV Stick 4K Max &amp; Android App v4.2 (Theater Multiplex Pro + Ear-Safe Unity-Gain Car Audio)</h3>
     <div class="note-box">
-      <b>What's new in v4.1:</b> Keeps the main screen clean for in-app <b>YouTube + Fire TV Remote Cursor + Live Eclipsa Audit</b>, and adds top-bar links (<b>Soundbar Cali &rarr;</b>, <b>Pioneer Car 4.1 &rarr;</b>, <b>Old Optimizer, EQ &amp; Tests &rarr;</b>) opening the Next Screen with all Samsung Soundbar, Pioneer Car 4.1, 10-Band Poweramp EQ, AudioFX, 360° Sub, and 12-Ch test tools.
+      <b>What's new in v4.2:</b> Adds <b>Theater Multiplex Pro</b> &amp; <b>Soundbar Songs Poweramp FX/Limiter</b> directly in the Soundbar menu with Live Room-Hearing USB OTG Mic auto-detection, and fixes Car Audio with <b>1.6s Ear-Safe Soft-Ramp</b> + <b>0 dB Unity-Gain Noise-Only Filtering</b> (zero sudden blast/drop and zero low-volume loss with FX &amp; Limiter!).
     </div>
 
     <button id="apkDownloadBtn" class="btn btn-blue" style="margin-bottom: 8px;" onclick="downloadApkWithProgress()">
-      ⬇️ Download LiveSubGuard.apk v4.1 (Fire TV Stick Max + Android)
+      ⬇️ Download LiveSubGuard.apk v4.2 (Fire TV Stick Max + Car + Android)
     </button>
 
     <div id="apkProgressBox" style="display:none; background:#090c10; border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px;">
@@ -533,7 +533,7 @@
       xhr.onprogress = function(e) {
         if (e.lengthComputable && e.total > 0) {
           const pct = Math.min(99, Math.round((e.loaded / e.total) * 100));
-          statusEl.innerText = `Downloading LiveSubGuard.apk v4.1 (${(e.loaded / 1024).toFixed(0)} KB)...`;
+          statusEl.innerText = `Downloading LiveSubGuard.apk v4.2 (${(e.loaded / 1024).toFixed(0)} KB)...`;
           pctEl.innerText = `${pct}%`;
           barEl.style.width = `${pct}%`;
         }

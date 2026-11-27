@@ -222,7 +222,7 @@ class LegacySuiteActivity : Activity() {
     private lateinit var tabMicContainer: LinearLayout
     private var activeTab = 0
 
-    // Tab 0: Soundbar Calibrator UI
+    // Tab 0: Soundbar Calibrator, Theater Multiplex Pro & Songs Poweramp FX UI
     private var sbLayoutCode = "9.1.4"
     private var sbAtmosMode = true
     private var sbSweeping = false
@@ -234,14 +234,29 @@ class LegacySuiteActivity : Activity() {
     private val sbChannelResultViews = mutableMapOf<String, TextView>()
     private val sbMeasuredDb = mutableMapOf<String, Float>()
     private val sbConfirmed = mutableSetOf<String>()
+    private lateinit var sbMultiplexBtn: Button
+    private lateinit var sbSongsProBtn: Button
+    private lateinit var sbLiveHearToggleBtn: Button
+    private lateinit var sbMicStatusText: TextView
+    private lateinit var sbFxToggleBtn: Button
+    private lateinit var sbLimiterToggleBtn: Button
+    private lateinit var sbWideLabel: TextView
+    private lateinit var sbBassBoostLabel: TextView
+    private lateinit var sbToneBassLabel: TextView
+    private lateinit var sbToneTrebleLabel: TextView
+    private lateinit var sbLimCeilLabel: TextView
+    private val sbReverbBtns = mutableListOf<Button>()
 
-    // Tab 1: Pioneer Car 4.1 UI
+    // Tab 1: Pioneer Car 4.1 & Ear-Safe Full-Volume Clean UI
     private var carSweeping = false
     private lateinit var carSweepStatusText: TextView
     private lateinit var carChannelListContainer: LinearLayout
     private val carChannelResultViews = mutableMapOf<String, TextView>()
     private val carMeasuredDb = mutableMapOf<String, Float>()
     private val carConfirmed = mutableSetOf<String>()
+    private lateinit var carCleanBtn: Button
+    private lateinit var carSoftRampBtn: Button
+    private lateinit var carUnityVolBtn: Button
 
     // Tab 2: Poweramp EQ UI
     private lateinit var optimizeSpotifyBtn: Button
@@ -412,11 +427,21 @@ class LegacySuiteActivity : Activity() {
             presetVocalBtn -> LiveSubPassThroughService.soundProfile == "PURE_VOCAL"
             presetLoudnessBtn -> LiveSubPassThroughService.soundProfile == "LOUDNESS_RICH"
             presetEclipsaBtn -> LiveSubPassThroughService.soundProfile == "ECLIPSA_714"
+            sbMultiplexBtn -> LiveSubPassThroughService.soundProfile == "THEATER_MULTIPLEX_PRO"
+            sbSongsProBtn -> LiveSubPassThroughService.soundProfile == "SOUNDBAR_SONGS_PRO"
+            sbLiveHearToggleBtn -> LiveSubPassThroughService.autoPowerampOptimize
+            sbFxToggleBtn -> LiveSubPassThroughService.fxEnabled
+            sbLimiterToggleBtn -> LiveSubPassThroughService.limiterEnabled
+            carCleanBtn -> LiveSubPassThroughService.soundProfile == "CAR_CLEAN_NOISE_FILTER"
+            carSoftRampBtn -> LiveSubPassThroughService.earSafeSoftRamp
+            carUnityVolBtn -> LiveSubPassThroughService.unityGainFullVolume
             else -> {
                 val sbMatch = sbPresetBtns.entries.firstOrNull { it.value == btn }
                 if (sbMatch != null) return sbMatch.key == sbLayoutCode
                 val revIdx = reverbBtns.indexOf(btn)
                 if (revIdx >= 0) return LiveSubPassThroughService.reverbPreset == revIdx
+                val sbRevIdx = sbReverbBtns.indexOf(btn)
+                if (sbRevIdx >= 0) return LiveSubPassThroughService.reverbPreset == sbRevIdx
                 false
             }
         }
@@ -488,7 +513,7 @@ class LegacySuiteActivity : Activity() {
         }
 
         val headerTitle = TextView(this).apply {
-            text = "SOUNDBAR, PIONEER CAR 4.1 & 360 OPTIMIZER SUITE v4.1"
+            text = "SOUNDBAR MULTIPLEX PRO, PIONEER CAR 4.1 & 360 SUITE v4.2"
             setTextColor(Color.WHITE)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -706,6 +731,154 @@ class LegacySuiteActivity : Activity() {
             clipToPadding = false
         }
 
+        // CARD A: THEATER MULTIPLEX PRO + LIVE ROOM-HEARING AUTO-OPTIMIZER + FIRE TV MIC GUIDE
+        val multiplexCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = cardBg("#8957E5")
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+        }
+        multiplexCard.addView(sectionHeader("THEATER MULTIPLEX PRO & LIVE ROOM-HEARING AUTO-OPTIMIZER", "#D2A8FF"))
+        multiplexCard.addView(
+            bodyText(
+                "One-tap Multiplex Cinema Hall (deep 31-62 Hz rumble, zero 125 Hz boom, wide 80% 3D canopy, Large Hall acoustics & crystal center dialogue) or Songs Pro Poweramp mode."
+            )
+        )
+
+        val mpRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(6), 0, dp(6))
+        }
+        sbMultiplexBtn = createTvFocusBtn("Theater Multiplex Pro", activeBgHex = "#3A1F6E", idleBgHex = "#241744") {
+            LiveSubPassThroughService.applyPreset("THEATER_MULTIPLEX_PRO")
+            startServiceCompat(Intent(this, LiveSubPassThroughService::class.java).apply {
+                action = LiveSubPassThroughService.ACTION_START
+            })
+            sbSweepStatusText.text = "Theater Multiplex Pro ACTIVE (Wide 80% 3D Stage + Multiplex Hall + Deep Sub)!"
+            updateSoundbarButtonStates()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) }
+        }
+        sbSongsProBtn = createTvFocusBtn("Soundbar Songs Pro", activeBgHex = "#11343C", idleBgHex = "#182738") {
+            LiveSubPassThroughService.applyPreset("SOUNDBAR_SONGS_PRO")
+            startServiceCompat(Intent(this, LiveSubPassThroughService::class.java).apply {
+                action = LiveSubPassThroughService.ACTION_START
+            })
+            sbSweepStatusText.text = "Soundbar Songs Pro ACTIVE (Unity-Gain Full Vol + Poweramp FX + Anti-Clip Limiter)!"
+            updateSoundbarButtonStates()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) }
+        }
+        sbLiveHearToggleBtn = createTvFocusBtn("Live Hear Auto-Opt: ON") {
+            ensureMicPermissionIfAvailable()
+            LiveSubPassThroughService.autoPowerampOptimize = !LiveSubPassThroughService.autoPowerampOptimize
+            updateSoundbarButtonStates()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
+        }
+        mpRow.addView(sbMultiplexBtn)
+        mpRow.addView(sbSongsProBtn)
+        mpRow.addView(sbLiveHearToggleBtn)
+        multiplexCard.addView(mpRow)
+
+        sbMicStatusText = bodyText("Mic Status: ${LiveSubPassThroughService.liveMicSourceName}")
+        sbMicStatusText.setTextColor(Color.parseColor("#FFD33D"))
+        multiplexCard.addView(sbMicStatusText)
+        multiplexCard.addView(
+            bodyText(
+                "How to connect Mic for Live Room-Hearing Auto-Optimize:\n" +
+                    "• Fire TV Stick 4K Max: Plug a Micro-USB OTG Y-Splitter into Fire TV power port + plug any USB Condenser/Lavalier Mic (Android/Fire OS auto-detects it for live hearing!).\n" +
+                    "• Samsung Soundbar Mic: Locked internally to SpaceFit Sound / Alexa (cannot stream to Fire TV apps) — enable SpaceFit Sound ON in SmartThings alongside this app.\n" +
+                    "• Android Phone: Built-in phone mic works automatically when playing via phone or calibrating from your sofa."
+            ).apply { setPadding(0, dp(4), 0, 0) }
+        )
+        container.addView(multiplexCard)
+
+        // CARD B: SOUNDBAR SONGS — POWERAMP TYPE FX, TONE & ANTI-CLIP LIMITER
+        val sbFxCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = cardBg("#238636")
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+        }
+        sbFxCard.addView(sectionHeader("SOUNDBAR SONGS: POWERAMP FX, TONE & ANTI-CLIP LIMITER", "#3FB950"))
+
+        val sbFxToggleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(6))
+        }
+        sbFxToggleBtn = createTvFocusBtn("Poweramp FX: ON") {
+            LiveSubPassThroughService.fxEnabled = !LiveSubPassThroughService.fxEnabled
+            updateSoundbarButtonStates()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f).apply { marginEnd = dp(8) }
+        }
+        sbLimiterToggleBtn = createTvFocusBtn("Anti-Clip Limiter: ON") {
+            LiveSubPassThroughService.limiterEnabled = !LiveSubPassThroughService.limiterEnabled
+            updateSoundbarButtonStates()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(38), 1f)
+        }
+        sbFxToggleRow.addView(sbFxToggleBtn)
+        sbFxToggleRow.addView(sbLimiterToggleBtn)
+        sbFxCard.addView(sbFxToggleRow)
+
+        sbWideLabel = labelText("Multiplex / Stereo Widening FX: ${LiveSubPassThroughService.stereoExpandPct}%")
+        val sbWideSeek = makeSeekBar(100, LiveSubPassThroughService.stereoExpandPct) { p ->
+            LiveSubPassThroughService.stereoExpandPct = p
+            sbWideLabel.text = "Multiplex / Stereo Widening FX: $p%"
+        }
+        sbBassBoostLabel = labelText("Deep Sub BassBoost FX: ${LiveSubPassThroughService.bassBoostPct}%")
+        val sbBassSeek = makeSeekBar(100, LiveSubPassThroughService.bassBoostPct) { p ->
+            LiveSubPassThroughService.bassBoostPct = p
+            sbBassBoostLabel.text = "Deep Sub BassBoost FX: $p%"
+        }
+        sbToneBassLabel = labelText("Song Bass Tone (31-62 Hz): %+.1f dB".format(LiveSubPassThroughService.toneBassDb))
+        val sbToneBassSeek = makeSeekBar(120, ((LiveSubPassThroughService.toneBassDb + 6f) * 10).toInt()) { p ->
+            LiveSubPassThroughService.toneBassDb = (p - 60) / 10f
+            sbToneBassLabel.text = "Song Bass Tone (31-62 Hz): %+.1f dB".format(LiveSubPassThroughService.toneBassDb)
+        }
+        sbToneTrebleLabel = labelText("Song Treble Silk (8-16 kHz): %+.1f dB".format(LiveSubPassThroughService.toneTrebleDb))
+        val sbToneTrebleSeek = makeSeekBar(120, ((LiveSubPassThroughService.toneTrebleDb + 6f) * 10).toInt()) { p ->
+            LiveSubPassThroughService.toneTrebleDb = (p - 60) / 10f
+            sbToneTrebleLabel.text = "Song Treble Silk (8-16 kHz): %+.1f dB".format(LiveSubPassThroughService.toneTrebleDb)
+        }
+        sbLimCeilLabel = labelText("Limiter Ceiling (Full Vol): %.1f dBFS".format(LiveSubPassThroughService.limiterCeilingDb))
+        val sbLimCeilSeek = makeSeekBar(29, ((LiveSubPassThroughService.limiterCeilingDb + 3f) * 10).toInt()) { p ->
+            LiveSubPassThroughService.limiterCeilingDb = -3.0f + (p / 10f)
+            sbLimCeilLabel.text = "Limiter Ceiling (Full Vol): %.1f dBFS".format(LiveSubPassThroughService.limiterCeilingDb)
+        }
+
+        sbFxCard.addView(sbWideLabel); sbFxCard.addView(sbWideSeek)
+        sbFxCard.addView(sbBassBoostLabel); sbFxCard.addView(sbBassSeek)
+        sbFxCard.addView(sbToneBassLabel); sbFxCard.addView(sbToneBassSeek)
+        sbFxCard.addView(sbToneTrebleLabel); sbFxCard.addView(sbToneTrebleSeek)
+        sbFxCard.addView(sbLimCeilLabel); sbFxCard.addView(sbLimCeilSeek)
+
+        sbFxCard.addView(labelText("MULTIPLEX / ROOM REVERB ACOUSTICS:"))
+        val sbRevRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        sbReverbBtns.clear()
+        listOf("Off", "Small", "Medium", "Multiplex Hall", "Plate").forEachIndexed { idx, name ->
+            val rb = createTvFocusBtn(name) {
+                LiveSubPassThroughService.reverbPreset = idx
+                updateSoundbarButtonStates()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, dp(36), 1f).apply {
+                    if (idx < 4) marginEnd = dp(5)
+                }
+            }
+            sbReverbBtns.add(rb)
+            sbRevRow.addView(rb)
+        }
+        sbFxCard.addView(sbRevRow)
+        container.addView(sbFxCard)
+
         val setupCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = cardBg("#1F4B6E")
@@ -836,6 +1009,17 @@ class LegacySuiteActivity : Activity() {
         }
         if (!sbModeAtmosBtn.hasFocus()) applyFocusSafeStyle(sbModeAtmosBtn, sbAtmosMode, false)
         if (!sbModeBtBtn.hasFocus()) applyFocusSafeStyle(sbModeBtBtn, !sbAtmosMode, false)
+        if (!sbMultiplexBtn.hasFocus()) applyFocusSafeStyle(sbMultiplexBtn, LiveSubPassThroughService.soundProfile == "THEATER_MULTIPLEX_PRO", false)
+        if (!sbSongsProBtn.hasFocus()) applyFocusSafeStyle(sbSongsProBtn, LiveSubPassThroughService.soundProfile == "SOUNDBAR_SONGS_PRO", false)
+        sbLiveHearToggleBtn.text = if (LiveSubPassThroughService.autoPowerampOptimize) "Live Hear Auto-Opt: ON" else "Live Hear Auto-Opt: OFF"
+        if (!sbLiveHearToggleBtn.hasFocus()) applyFocusSafeStyle(sbLiveHearToggleBtn, LiveSubPassThroughService.autoPowerampOptimize, false)
+        sbFxToggleBtn.text = if (LiveSubPassThroughService.fxEnabled) "Poweramp FX: ON" else "Poweramp FX: OFF"
+        if (!sbFxToggleBtn.hasFocus()) applyFocusSafeStyle(sbFxToggleBtn, LiveSubPassThroughService.fxEnabled, false)
+        sbLimiterToggleBtn.text = if (LiveSubPassThroughService.limiterEnabled) "Anti-Clip Limiter: ON" else "Anti-Clip Limiter: OFF"
+        if (!sbLimiterToggleBtn.hasFocus()) applyFocusSafeStyle(sbLimiterToggleBtn, LiveSubPassThroughService.limiterEnabled, false)
+        sbReverbBtns.forEachIndexed { idx, b ->
+            if (!b.hasFocus()) applyFocusSafeStyle(b, LiveSubPassThroughService.reverbPreset == idx, false)
+        }
     }
 
     private fun rebuildSoundbarChannelCards() {
@@ -963,6 +1147,54 @@ class LegacySuiteActivity : Activity() {
             clipToPadding = false
         }
 
+        // EAR-SAFE FULL-VOLUME CLEAN CAR CARD (Fixes sudden ear blast/drop & low volume with FX/Limiter!)
+        val carSafeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = cardBg("#238636")
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(10) }
+        }
+        carSafeCard.addView(sectionHeader("EAR-SAFE FULL-VOLUME CLEAN CAR MUSIC (NOISE FILTER ONLY)", "#3FB950"))
+        carSafeCard.addView(
+            bodyText(
+                "Fixes sudden loud blast/drop on car switch-on (1.6s smooth Ear-Safe Soft Ramp) and fixes low volume when FX & Limiter connect (Unity-Gain 0 dB Loudness — ONLY filters extra harsh noise, 125 Hz boom & hiss while keeping clear full-volume music!)."
+            )
+        )
+        val safeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(2))
+        }
+        carCleanBtn = createTvFocusBtn("Car Clean Full-Vol (Noise Filter)", activeBgHex = "#1E5631", idleBgHex = "#163D24") {
+            LiveSubPassThroughService.applyPreset("CAR_CLEAN_NOISE_FILTER")
+            startServiceCompat(Intent(this, LiveSubPassThroughService::class.java).apply {
+                action = LiveSubPassThroughService.ACTION_START
+            })
+            carSweepStatusText.text = "Car Clean Full-Volume ACTIVE (0 dB Unity Gain • Noise/Boom Filtered • Ear-Safe Soft Ramp ON)!"
+            updateCarSafeButtons()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1.3f).apply { marginEnd = dp(6) }
+        }
+        carSoftRampBtn = createTvFocusBtn("Ear-Safe Ramp: ON") {
+            LiveSubPassThroughService.earSafeSoftRamp = !LiveSubPassThroughService.earSafeSoftRamp
+            updateCarSafeButtons()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(6) }
+        }
+        carUnityVolBtn = createTvFocusBtn("Full-Vol Unity: ON") {
+            LiveSubPassThroughService.unityGainFullVolume = !LiveSubPassThroughService.unityGainFullVolume
+            updateCarSafeButtons()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f)
+        }
+        safeRow.addView(carCleanBtn)
+        safeRow.addView(carSoftRampBtn)
+        safeRow.addView(carUnityVolBtn)
+        carSafeCard.addView(safeRow)
+        container.addView(carSafeCard)
+
         val intro = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = cardBg("#A35000")
@@ -991,16 +1223,9 @@ class LegacySuiteActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, dp(42), 1.3f).apply { marginEnd = dp(8) }
         }
         val applyCarDspBtn = createTvFocusBtn("Apply Pioneer 4.1 DSP") {
-            LiveSubPassThroughService.applyPreset("DEEP_VELVET")
-            LiveSubPassThroughService.userEqOffsetsDb[0] = 2.0f
-            LiveSubPassThroughService.userEqOffsetsDb[1] = 1.5f
-            LiveSubPassThroughService.userEqOffsetsDb[2] = -3.5f
-            LiveSubPassThroughService.userEqOffsetsDb[3] = -2.0f
-            LiveSubPassThroughService.userEqOffsetsDb[7] = -2.0f
-            LiveSubPassThroughService.userEqOffsetsDb[8] = -1.5f
-            LiveSubPassThroughService.preampDb = -2.0f
-            LiveSubPassThroughService.limiterEnabled = true
-            carSweepStatusText.text = "Applied Pioneer DMH-Z5290BT 60% Vol Deep Velvet + Tweeter-Safe EQ curve!"
+            LiveSubPassThroughService.applyPreset("CAR_CLEAN_NOISE_FILTER")
+            carSweepStatusText.text = "Applied Pioneer DMH-Z5290BT Full-Volume Noise-Filter Curve (0 dB Preamp, Ear-Safe Ramp ON)!"
+            updateCarSafeButtons()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(0, dp(42), 1.1f).apply { marginEnd = dp(8) }
         }
@@ -1048,7 +1273,16 @@ class LegacySuiteActivity : Activity() {
         )
         container.addView(pGuide)
 
+        updateCarSafeButtons()
         return container
+    }
+
+    private fun updateCarSafeButtons() {
+        carSoftRampBtn.text = if (LiveSubPassThroughService.earSafeSoftRamp) "Ear-Safe Ramp: ON" else "Ear-Safe Ramp: OFF"
+        carUnityVolBtn.text = if (LiveSubPassThroughService.unityGainFullVolume) "Full-Vol Unity: ON" else "Full-Vol Unity: OFF"
+        if (!carCleanBtn.hasFocus()) applyFocusSafeStyle(carCleanBtn, LiveSubPassThroughService.soundProfile == "CAR_CLEAN_NOISE_FILTER", false)
+        if (!carSoftRampBtn.hasFocus()) applyFocusSafeStyle(carSoftRampBtn, LiveSubPassThroughService.earSafeSoftRamp, false)
+        if (!carUnityVolBtn.hasFocus()) applyFocusSafeStyle(carUnityVolBtn, LiveSubPassThroughService.unityGainFullVolume, false)
     }
 
     private fun rebuildCarChannelCards() {
@@ -1725,6 +1959,14 @@ class LegacySuiteActivity : Activity() {
         songArtistText.text = "${NowPlayingListenerService.currentArtist} • $appName"
         toggleEngineBtn.text = if (running) "STOP 360 ENGINE" else "START 360 ENGINE"
         bypassBtn.text = if (LiveSubPassThroughService.isBypassed) "A/B: RAW BYPASS" else "A/B: 360 DSP ON"
+
+        // Update Tab 0 live mic status
+        sbMicStatusText.text = if (LiveSubPassThroughService.liveMicConnected) {
+            "LIVE MIC ACTIVE: ${LiveSubPassThroughService.liveMicSourceName} (Auto-Optimizing Room Live)"
+        } else {
+            "MIC STATUS: ${LiveSubPassThroughService.liveMicSourceName}"
+        }
+        sbMicStatusText.setTextColor(Color.parseColor(if (LiveSubPassThroughService.liveMicConnected) "#3FB950" else "#FFD33D"))
 
         // Update Tab 2 & 3 status text
         spotifyOptStatusText.text = LiveSubPassThroughService.musicOptStatus

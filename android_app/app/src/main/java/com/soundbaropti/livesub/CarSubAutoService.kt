@@ -59,7 +59,7 @@ class CarSubAutoService : MediaBrowserService() {
                         }
                         "preset_velvet" -> {
                             startGuardService()
-                            LiveSubPassThroughService.applyPreset("DEEP_VELVET")
+                            LiveSubPassThroughService.applyPreset("CAR_CLEAN_NOISE_FILTER")
                         }
                         "preset_surround" -> {
                             startGuardService()

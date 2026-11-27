@@ -71,25 +71,30 @@ class LiveSubPassThroughService : Service() {
 
         // Poweramp-Style Tone & Limiter Controls
         @Volatile var autoPowerampOptimize = true  // Live mic continuously refines EQ for crystal vocals + deep bass
-        @Volatile var toneBassDb = 2.5f            // -6 to +6 dB Deep Sub Tone (31-62 Hz)
+        @Volatile var toneBassDb = 1.5f            // -6 to +6 dB Deep Sub Tone (31-62 Hz)
         @Volatile var toneTrebleDb = 0.0f          // -6 to +6 dB Silk Air Tone (8-16 kHz)
-        @Volatile var preampDb = -2.0f             // -8 to 0 dB Headroom Pre-Amp
+        @Volatile var preampDb = 0.0f              // -8 to +4 dB Pre-Amp (0.0 dB Unity-Gain default so volume NEVER drops!)
         @Volatile var limiterEnabled = true
-        @Volatile var limiterCeilingDb = -1.2f     // -3.0 to -0.3 dBFS Anti-Clip Ceiling
+        @Volatile var limiterCeilingDb = -0.3f     // -3.0 to -0.1 dBFS Transparent Anti-Clip Ceiling
+        @Volatile var unityGainFullVolume = true   // Keeps processed music loudness equal to raw music (only filters extra noise/boom)
+        @Volatile var earSafeSoftRamp = true       // Smooth 1.6s soft fade-in on car/session connect (prevents sudden ear blast/drop)
+        @Volatile var liveMicConnected = false
+        @Volatile var liveMicSourceName = "Checking microphone..."
 
         fun resetPowerampCrystalBassPreset() {
-            val preset = floatArrayOf(1.5f, 1.0f, -3.5f, -2.0f, 0.0f, 0.5f, 1.5f, -1.5f, -1.0f, 1.0f)
+            val preset = floatArrayOf(1.5f, 1.0f, -3.0f, -1.5f, 0.0f, 0.8f, 1.5f, -1.5f, -1.0f, 0.8f)
             for (i in 0 until 10) userEqOffsetsDb[i] = preset[i]
-            toneBassDb = 2.5f
+            toneBassDb = 1.5f
             toneTrebleDb = 0.0f
-            preampDb = -2.0f
-            limiterCeilingDb = -1.2f
+            preampDb = 0.0f
+            limiterCeilingDb = -0.3f
             limiterEnabled = true
-            deepSubWarmthDb = 4.5f
+            unityGainFullVolume = true
+            deepSubWarmthDb = 3.5f
             targetBassOverMidsDb = 2.5f
-            maxSubCutDb = 12.0f
-            surroundClarityDb = 2.5f
-            tweeterSmoothDb = 2.5f
+            maxSubCutDb = 10.0f
+            surroundClarityDb = 2.0f
+            tweeterSmoothDb = 2.0f
             fxEnabled = true
             stereoExpandPct = 35
             bassBoostPct = 30
@@ -149,8 +154,70 @@ class LiveSubPassThroughService : Service() {
         fun applyPreset(preset: String) {
             soundProfile = preset
             when (preset) {
+                "THEATER_MULTIPLEX_PRO" -> {
+                    eclipsaModeEnabled = true
+                    unityGainFullVolume = true
+                    val curve = floatArrayOf(3.0f, 2.0f, -3.0f, -1.5f, 0.5f, 1.5f, 2.5f, -0.5f, 0.5f, 1.5f)
+                    for (i in 0 until 10) userEqOffsetsDb[i] = curve[i]
+                    deepSubWarmthDb = 5.0f
+                    targetBassOverMidsDb = 2.5f
+                    maxSubCutDb = 11.0f
+                    surroundClarityDb = 4.5f
+                    tweeterSmoothDb = 1.5f
+                    fxEnabled = true
+                    stereoExpandPct = 80
+                    bassBoostPct = 45
+                    reverbPreset = 3 // Multiplex Large Hall
+                    toneBassDb = 2.5f
+                    toneTrebleDb = 1.0f
+                    preampDb = 0.0f
+                    limiterEnabled = true
+                    limiterCeilingDb = -0.3f
+                }
+                "SOUNDBAR_SONGS_PRO" -> {
+                    eclipsaModeEnabled = true
+                    unityGainFullVolume = true
+                    val curve = floatArrayOf(2.5f, 1.5f, -2.5f, -1.0f, 0.5f, 1.2f, 2.0f, -1.0f, 0.5f, 1.2f)
+                    for (i in 0 until 10) userEqOffsetsDb[i] = curve[i]
+                    deepSubWarmthDb = 4.0f
+                    targetBassOverMidsDb = 2.5f
+                    maxSubCutDb = 10.0f
+                    surroundClarityDb = 3.5f
+                    tweeterSmoothDb = 1.5f
+                    fxEnabled = true
+                    stereoExpandPct = 55
+                    bassBoostPct = 35
+                    reverbPreset = 1 // Subtle Studio Room
+                    toneBassDb = 2.0f
+                    toneTrebleDb = 0.8f
+                    preampDb = 0.0f
+                    limiterEnabled = true
+                    limiterCeilingDb = -0.3f
+                }
+                "CAR_CLEAN_NOISE_FILTER" -> {
+                    // Full-volume clean car music: ONLY filters harsh noise, 125 Hz boom & 4 kHz hiss, ZERO volume drop!
+                    unityGainFullVolume = true
+                    earSafeSoftRamp = true
+                    val curve = floatArrayOf(1.5f, 1.0f, -2.5f, -1.5f, 0.5f, 1.2f, 1.8f, -1.8f, -1.2f, 0.5f)
+                    for (i in 0 until 10) userEqOffsetsDb[i] = curve[i]
+                    deepSubWarmthDb = 2.5f
+                    targetBassOverMidsDb = 3.0f
+                    maxSubCutDb = 7.0f
+                    surroundClarityDb = 2.0f
+                    tweeterSmoothDb = 2.0f
+                    fxEnabled = true
+                    stereoExpandPct = 20
+                    bassBoostPct = 15
+                    reverbPreset = 0 // Dry clean car cabin (no muddy echo)
+                    toneBassDb = 1.0f
+                    toneTrebleDb = 0.0f
+                    preampDb = 0.0f
+                    limiterEnabled = true
+                    limiterCeilingDb = -0.2f
+                }
                 "ECLIPSA_714" -> {
                     eclipsaModeEnabled = true
+                    unityGainFullVolume = true
                     deepSubWarmthDb = 4.5f
                     targetBassOverMidsDb = 2.5f
                     maxSubCutDb = 12.0f
@@ -158,36 +225,46 @@ class LiveSubPassThroughService : Service() {
                     tweeterSmoothDb = 2.0f
                     stereoExpandPct = 65
                     bassBoostPct = 35
-                    toneBassDb = 3.0f
-                    toneTrebleDb = 1.5f
+                    toneBassDb = 2.0f
+                    toneTrebleDb = 1.0f
+                    preampDb = 0.0f
+                    limiterCeilingDb = -0.3f
                 }
                 "DEEP_VELVET" -> {
-                    deepSubWarmthDb = 4.5f
+                    unityGainFullVolume = true
+                    deepSubWarmthDb = 4.0f
                     targetBassOverMidsDb = 2.5f
-                    maxSubCutDb = 12.0f
+                    maxSubCutDb = 10.0f
                     surroundClarityDb = 2.5f
-                    tweeterSmoothDb = 2.5f
+                    tweeterSmoothDb = 2.0f
+                    preampDb = 0.0f
                 }
                 "SURROUND_360" -> {
+                    unityGainFullVolume = true
                     deepSubWarmthDb = 3.5f
-                    targetBassOverMidsDb = 3.5f
-                    maxSubCutDb = 10.0f
-                    surroundClarityDb = 4.0f
-                    tweeterSmoothDb = 2.0f
+                    targetBassOverMidsDb = 3.0f
+                    maxSubCutDb = 9.0f
+                    surroundClarityDb = 3.5f
+                    tweeterSmoothDb = 1.5f
+                    preampDb = 0.0f
                 }
                 "PURE_VOCAL" -> {
+                    unityGainFullVolume = true
                     deepSubWarmthDb = 2.0f
-                    targetBassOverMidsDb = 1.5f
-                    maxSubCutDb = 13.0f
+                    targetBassOverMidsDb = 2.0f
+                    maxSubCutDb = 10.0f
                     surroundClarityDb = 3.5f
-                    tweeterSmoothDb = 3.5f
+                    tweeterSmoothDb = 2.5f
+                    preampDb = 0.0f
                 }
                 "LOUDNESS_RICH" -> {
-                    deepSubWarmthDb = 6.0f
+                    unityGainFullVolume = true
+                    deepSubWarmthDb = 5.0f
                     targetBassOverMidsDb = 3.0f
-                    maxSubCutDb = 11.0f
+                    maxSubCutDb = 9.0f
                     surroundClarityDb = 3.0f
-                    tweeterSmoothDb = 1.5f
+                    tweeterSmoothDb = 1.0f
+                    preampDb = 0.5f
                 }
             }
         }
@@ -199,6 +276,7 @@ class LiveSubPassThroughService : Service() {
     private val bassBoostProcessors = ConcurrentHashMap<Int, BassBoost>()
     private val reverbProcessors = ConcurrentHashMap<Int, PresetReverb>()
     private var dynamicReceiverRegistered = false
+    @Volatile private var sessionConnectRampStartMs = 0L
 
     private val dynamicSessionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -408,9 +486,13 @@ class LiveSubPassThroughService : Service() {
     }
 
     private fun attachDspToSession(sessionId: Int) {
+        if (earSafeSoftRamp) {
+            sessionConnectRampStartMs = System.currentTimeMillis()
+        }
+
         if (!dspProcessors.containsKey(sessionId)) {
             try {
-                // Poweramp-Grade 10-Band High-Resolution Pre-EQ + 10-Band MBC + Post-EQ + Anti-Clip Limiter
+                // Poweramp-Grade 10-Band High-Resolution Pre-EQ + Transparent Noise-Only MBC + Anti-Clip Limiter
                 val config = DynamicsProcessing.Config.Builder(
                     DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
                     2,
@@ -422,11 +504,11 @@ class LiveSubPassThroughService : Service() {
 
                 val limiter = DynamicsProcessing.Limiter(
                     true, limiterEnabled, 0,
-                    1.5f,              // 1.5 ms ultra-fast transient protection
-                    65.0f,             // 65 ms smooth release
-                    5.0f,              // 5:1 anti-clip ratio
-                    limiterCeilingDb,  // User-controllable ceiling (-1.2 dBFS default)
-                    0.0f
+                    1.0f,              // 1.0 ms ultra-fast anti-clip protection
+                    55.0f,             // 55 ms transparent release
+                    6.0f,              // 6:1 brickwall peak guard
+                    limiterCeilingDb,  // Transparent ceiling (-0.3 dBFS default -> FULL VOLUME)
+                    if (unityGainFullVolume) 1.0f else 0.0f
                 )
 
                 val dp = DynamicsProcessing(100, sessionId, config)
@@ -436,20 +518,21 @@ class LiveSubPassThroughService : Service() {
                     dp.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, EQ_CUTOFFS[i], 0.0f))
                     dp.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, EQ_CUTOFFS[i], 0.0f))
 
-                    // Multi-Band Compressor (MBC) — tightens 125 Hz upper-bass hit & prevents 4 kHz harshness
-                    val isHitBand = (i == 2 || i == 3)
+                    // Transparent Multi-Band Compressor: ONLY catches harsh spikes & 125 Hz boom (> -7/-4 dBFS)
+                    // Normal music stays 100% untouched at full volume and clarity!
+                    val isHitBand = (i == 2)
                     val mbcBand = DynamicsProcessing.MbcBand(
                         true,
                         EQ_CUTOFFS[i],
-                        if (isHitBand) 4.0f else 12.0f,
-                        if (isHitBand) 110.0f else 150.0f,
-                        if (isHitBand) 4.5f else 2.0f,
-                        if (isHitBand) -18.0f else -10.0f,
-                        6.0f,
-                        -60.0f,
+                        if (isHitBand) 4.0f else 10.0f,
+                        if (isHitBand) 90.0f else 130.0f,
+                        if (isHitBand) 3.0f else 1.8f,
+                        if (isHitBand) -7.0f else -4.0f,
+                        4.0f,
+                        -65.0f,
                         1.0f,
                         0.0f,
-                        0.0f
+                        if (unityGainFullVolume) 0.5f else 0.0f
                     )
                     dp.setMbcBandAllChannelsTo(i, mbcBand)
                 }
@@ -458,8 +541,9 @@ class LiveSubPassThroughService : Service() {
             } catch (_: Exception) {}
         }
 
-        // Also attach standard hardware Equalizer fallback for OEMs that route session 0 via Equalizer HAL
-        if (!eqProcessors.containsKey(sessionId)) {
+        // Fallback Equalizer HAL ONLY when DynamicsProcessing is unavailable on the device
+        // (Running both on the same session caused double volume attenuation!)
+        if (!dspProcessors.containsKey(sessionId) && !eqProcessors.containsKey(sessionId)) {
             try {
                 val eq = Equalizer(100, sessionId)
                 eq.enabled = true
@@ -566,15 +650,26 @@ class LiveSubPassThroughService : Service() {
 
             var maxBand = -20.0f
             for (i in 0 until 10) {
-                rawGains[i] = (userEqOffsetsDb[i] + autoBand[i] + toneBand[i]).coerceIn(-14.0f, 10.0f)
+                rawGains[i] = (userEqOffsetsDb[i] + autoBand[i] + toneBand[i]).coerceIn(-12.0f, 6.0f)
                 if (rawGains[i] > maxBand) maxBand = rawGains[i]
             }
 
-            // Subtractive Headroom Shift: keep peak band <= -0.3 dB so Spotify NEVER distorts
-            val shiftDown = max(0.0f, maxBand + 0.3f)
-            for (i in 0 until 10) {
-                rawGains[i] = (rawGains[i] - shiftDown).coerceIn(-15.0f, -0.3f)
-                liveAppliedEqDb[i] = rawGains[i]
+            if (unityGainFullVolume) {
+                // Unity-Gain Full-Volume Clean Mode:
+                // Only filter out unwanted noise/boom/harshness (negative bands), NEVER crush clean music volume!
+                // Softly cap positive boosts at +3.5 dB while preserving full vocal loudness (0 to +2.5 dB).
+                val excessOverCap = max(0.0f, maxBand - 3.5f)
+                for (i in 0 until 10) {
+                    rawGains[i] = (rawGains[i] - excessOverCap).coerceIn(-12.0f, 3.5f)
+                    liveAppliedEqDb[i] = rawGains[i]
+                }
+            } else {
+                // Classic Subtractive Headroom Shift (for ultra-high master volume >75%)
+                val shiftDown = max(0.0f, maxBand + 0.3f)
+                for (i in 0 until 10) {
+                    rawGains[i] = (rawGains[i] - shiftDown).coerceIn(-14.0f, -0.3f)
+                    liveAppliedEqDb[i] = rawGains[i]
+                }
             }
         } else {
             for (i in 0 until 10) {
@@ -583,11 +678,26 @@ class LiveSubPassThroughService : Service() {
             }
         }
 
-        val activePreamp = if (bypass) 0.0f else min(preampDb, headroomTrimDb)
+        // Ear-Safe Soft-Ramp Fade-In over 1.6s on car switch-on / session connect:
+        // Prevents sudden loud blast or sudden drop hurting ears!
+        val rampFactor = if (earSafeSoftRamp && sessionConnectRampStartMs > 0L) {
+            ((System.currentTimeMillis() - sessionConnectRampStartMs) / 1600.0f).coerceIn(0.0f, 1.0f)
+        } else {
+            1.0f
+        }
+        val rampGainOffset = if (rampFactor < 1.0f) -5.0f * (1.0f - rampFactor) else 0.0f
+
+        val basePreamp = when {
+            bypass -> 0.0f
+            unityGainFullVolume -> preampDb.coerceIn(-6.0f, 4.0f)
+            else -> min(preampDb, headroomTrimDb)
+        }
+        val activePreamp = basePreamp + rampGainOffset
         val activeLimiter = DynamicsProcessing.Limiter(
             true, !bypass && limiterEnabled, 0,
-            1.5f, 65.0f, 5.0f,
-            limiterCeilingDb, 0.0f
+            1.0f, 55.0f, 6.0f,
+            limiterCeilingDb,
+            if (!bypass && unityGainFullVolume) 1.0f else 0.0f
         )
 
         for ((_, dp) in dspProcessors) {
@@ -595,7 +705,7 @@ class LiveSubPassThroughService : Service() {
                 dp.setInputGainAllChannelsTo(activePreamp)
                 dp.setLimiterAllChannelsTo(activeLimiter)
                 for (i in 0 until 10) {
-                    dp.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, EQ_CUTOFFS[i], rawGains[i]))
+                    dp.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, EQ_CUTOFFS[i], rawGains[i] * rampFactor))
                 }
             } catch (_: Exception) {}
         }
@@ -684,9 +794,14 @@ class LiveSubPassThroughService : Service() {
 
             if (recorder == null || recorder.state != AudioRecord.STATE_INITIALIZED) {
                 try { recorder?.release() } catch (_: Exception) {}
+                liveMicConnected = false
+                liveMicSourceName = "No Mic on Fire TV — Plug USB Mic via OTG Y-Cable (or run on Phone)"
                 runFireTvMicOptionalDspLoop()
                 return@thread
             }
+
+            liveMicConnected = true
+            liveMicSourceName = detectActiveMicLabel()
 
             val buf = ShortArray(blockSize)
 
@@ -970,6 +1085,28 @@ class LiveSubPassThroughService : Service() {
             } finally {
                 isOptimizingMusic = false
             }
+        }
+    }
+
+    private fun detectActiveMicLabel(): String {
+        return try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val inputs = am.getDevices(AudioManager.GET_DEVICES_INPUTS)
+            val usb = inputs.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_USB_DEVICE ||
+                    it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    it.type == AudioDeviceInfo.TYPE_USB_ACCESSORY
+            }
+            val bt = inputs.firstOrNull {
+                it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+            }
+            when {
+                usb != null -> "LIVE USB Mic Connected (${usb.productName})"
+                bt != null -> "LIVE Bluetooth Mic Connected (${bt.productName})"
+                else -> "LIVE Built-In Mic Hearing Room Audio"
+            }
+        } catch (_: Exception) {
+            "LIVE Mic Active (Hearing Room Audio)"
         }
     }
 
