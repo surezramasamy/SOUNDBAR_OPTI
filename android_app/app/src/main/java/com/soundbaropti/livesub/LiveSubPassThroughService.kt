@@ -396,8 +396,9 @@ class LiveSubPassThroughService : Service() {
         startForegroundNotification()
         isRunning = true
         registerDynamicReceivers()
-        applyPreset("ECLIPSA_714")
-        runEclipsaHardwareAudit()
+        if (soundProfile == "DEEP_VELVET" || soundProfile == "ECLIPSA_714") {
+            applyPreset("CAR_CLEAN_NOISE_FILTER")
+        }
         NowPlayingListenerService.refreshFromMediaSessionManager(this)
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         isMusicStreamActive = am.isMusicActive
